@@ -1,0 +1,1013 @@
+{
+  "entities": {
+    "SavedPlace": {
+      "title": "SavedPlace",
+      "description": "A user's saved navigation destination (Casa, Trabalho, or Favorito).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this saved place.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the saved place.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of saved destination.",
+          "enum": ["home", "work", "favorite"]
+        },
+        "address": {
+          "type": "string",
+          "description": "Formatted street address or coordinate string.",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "placeId": {
+          "type": "string",
+          "description": "Optional Google Places ID.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the place was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the place was last updated."
+        }
+      },
+      "required": ["ownerId", "label", "category", "address", "lat", "lng", "createdAt", "updatedAt"]
+    },
+    "CustomRoad": {
+      "title": "CustomRoad",
+      "description": "A user-created road segment (Rua, Rodovia, Rodoanel, Travessa, or Avenida) with custom speed limit and geometry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this road.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the created road.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "roadType": {
+          "type": "string",
+          "description": "Classification of the created road.",
+          "enum": ["rua", "rodovia", "rodoanel", "travessa", "avenida"]
+        },
+        "speedLimitKmh": {
+          "type": "number",
+          "description": "Speed limit in km/h (e.g., 45 for rua, 115 for rodovia, 155 for rodoanel, 25 for travessa)."
+        },
+        "lengthMeters": {
+          "type": "number",
+          "description": "Computed polyline length in meters."
+        },
+        "centerLat": {
+          "type": "number",
+          "description": "Midpoint latitude in decimal degrees."
+        },
+        "centerLng": {
+          "type": "number",
+          "description": "Midpoint longitude in decimal degrees."
+        },
+        "pointsJson": {
+          "type": "string",
+          "description": "Serialized JSON array of {lat, lng} vertices.",
+          "minLength": 2,
+          "maxLength": 32000
+        },
+        "oneWay": {
+          "type": "boolean",
+          "description": "True when the road is one-way (1 mão) following vertex order, false or omitted for two-way (2 mãos)."
+        },
+        "isRealistic": {
+          "type": "boolean",
+          "description": "True when the road renders with realistic asphalt pavement, sidewalks/curbs, and lane markings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the road was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the road was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "roadType",
+        "speedLimitKmh",
+        "lengthMeters",
+        "centerLat",
+        "centerLng",
+        "pointsJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedRoad": {
+      "title": "SharedRoad",
+      "description": "A publicly visible community road (Rua, Rodovia, Rodoanel, Travessa, or Avenida) created by drivers and visible to all users on the map.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who created the road.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Full road name including type prefix.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "roadType": {
+          "type": "string",
+          "description": "Classification of the road.",
+          "enum": ["rua", "rodovia", "rodoanel", "travessa", "avenida"]
+        },
+        "speedLimitKmh": {
+          "type": "number",
+          "description": "Speed limit in km/h."
+        },
+        "lengthMeters": {
+          "type": "number",
+          "description": "Computed polyline length in meters."
+        },
+        "centerLat": {
+          "type": "number",
+          "description": "Midpoint latitude in decimal degrees."
+        },
+        "centerLng": {
+          "type": "number",
+          "description": "Midpoint longitude in decimal degrees."
+        },
+        "pointsJson": {
+          "type": "string",
+          "description": "Serialized JSON array of {lat, lng} vertices.",
+          "minLength": 2,
+          "maxLength": 32000
+        },
+        "oneWay": {
+          "type": "boolean",
+          "description": "True when the road is one-way (1 mão) following vertex order, false or omitted for two-way (2 mãos)."
+        },
+        "isRealistic": {
+          "type": "boolean",
+          "description": "True when the road renders with realistic asphalt pavement, sidewalks/curbs, and lane markings."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view the road on the map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the road was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the road was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "roadType",
+        "speedLimitKmh",
+        "lengthMeters",
+        "centerLat",
+        "centerLng",
+        "pointsJson",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicPlace": {
+      "title": "PublicPlace",
+      "description": "A publicly visible community place (Restaurante, Hospital, Concessionária, Fast Food, Farmácia, etc.) shared on the map.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this place.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the place.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "label": {
+          "type": "string",
+          "description": "Display name of the place.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Public place category.",
+          "enum": [
+            "restaurant",
+            "hospital",
+            "dealership",
+            "fast_food",
+            "pharmacy",
+            "gas_station",
+            "supermarket",
+            "hotel",
+            "school",
+            "shopping",
+            "parking",
+            "plaza",
+            "other"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "description": "Coordinate or street reference string.",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude in decimal degrees."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all users can view and route to the place."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the place was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the place was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "label",
+        "category",
+        "address",
+        "lat",
+        "lng",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapRegion": {
+      "title": "MapRegion",
+      "description": "A publicly visible community geographic region label and zone (Bairro, Cidade, Estado, or País) on the map.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this region.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the region.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the neighborhood, city, state, or country.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "regionType": {
+          "type": "string",
+          "description": "Administrative region level.",
+          "enum": ["neighborhood", "city", "state", "country"]
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "radiusMeters": {
+          "type": "number",
+          "description": "Zone radius in meters for displaying the boundary on the map."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all users can see and search the region on the map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the region was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the region was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "regionType",
+        "lat",
+        "lng",
+        "radiusMeters",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapBuilding": {
+      "title": "MapBuilding",
+      "description": "A publicly visible community 3D building extruded on the map with custom dimensions, height, rotation, and color.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this 3D building.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the building.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the 3D building.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "buildingType": {
+          "type": "string",
+          "description": "Architectural category of the 3D building.",
+          "enum": [
+            "house",
+            "pharmacy",
+            "industrial",
+            "hospital",
+            "gas_station",
+            "school",
+            "supermarket",
+            "church",
+            "restaurant",
+            "stadium",
+            "commercial",
+            "residential",
+            "tower",
+            "mall"
+          ]
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "widthMeters": {
+          "type": "number",
+          "description": "Footprint width in meters (8-300)."
+        },
+        "depthMeters": {
+          "type": "number",
+          "description": "Footprint depth in meters (8-300)."
+        },
+        "heightMeters": {
+          "type": "number",
+          "description": "Extruded 3D height in meters (4-400)."
+        },
+        "rotationDeg": {
+          "type": "number",
+          "description": "Footprint orientation angle in degrees (0-359)."
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color (#RRGGBB) for the 3D building extrusion.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view and route to the 3D building."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the building was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the building was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "buildingType",
+        "lat",
+        "lng",
+        "widthMeters",
+        "depthMeters",
+        "heightMeters",
+        "rotationDeg",
+        "color",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapWaterway": {
+      "title": "MapWaterway",
+      "description": "A publicly visible community river, lake, or stream drawn on the map.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this waterway.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the waterway.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the river, lake, or stream.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "waterType": {
+          "type": "string",
+          "description": "Type of water feature.",
+          "enum": ["river", "lake", "stream"]
+        },
+        "widthMeters": {
+          "type": "number",
+          "description": "Channel width or lake radius in meters (2-5000)."
+        },
+        "centerLat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "centerLng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "pointsJson": {
+          "type": "string",
+          "description": "JSON-encoded array of [lat, lng] coordinates defining the waterway.",
+          "minLength": 2,
+          "maxLength": 32000
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view and route to the water feature."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the waterway was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the waterway was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "waterType",
+        "widthMeters",
+        "centerLat",
+        "centerLng",
+        "pointsJson",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapCrosswalk": {
+      "title": "MapCrosswalk",
+      "description": "A publicly visible community pedestrian crosswalk placed on a street or map location with orientation and width.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this crosswalk.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the crosswalk.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Label or street reference for the crosswalk.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "bearingDeg": {
+          "type": "number",
+          "description": "Road axis bearing in degrees (0-359) used to orient the crosswalk stripes."
+        },
+        "widthMeters": {
+          "type": "number",
+          "description": "Crosswalk width across the carriageway in meters (4-40)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can see the crosswalk on the map."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the crosswalk was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the crosswalk was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "lat",
+        "lng",
+        "bearingDeg",
+        "widthMeters",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapToll": {
+      "title": "MapToll",
+      "description": "A publicly visible community toll plaza placed on a highway or road with booth count, bearing, width, and toll tariff.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this toll plaza.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the toll plaza.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the toll plaza or highway.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "bearingDeg": {
+          "type": "number",
+          "description": "Road axis bearing in degrees (0-359)."
+        },
+        "widthMeters": {
+          "type": "number",
+          "description": "Toll plaza width across the carriageway in meters (10-58)."
+        },
+        "lanesCount": {
+          "type": "number",
+          "description": "Number of toll lanes/booths (1-8)."
+        },
+        "feeAmount": {
+          "type": "number",
+          "description": "Toll tariff amount in BRL (0-500)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view and route around/through the toll plaza."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the toll plaza was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the toll plaza was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "lat",
+        "lng",
+        "bearingDeg",
+        "widthMeters",
+        "lanesCount",
+        "feeAmount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapRoundabout": {
+      "title": "MapRoundabout",
+      "description": "A publicly visible community 3D roundabout placed on a road intersection or coordinate with outer radius, inner island radius, and lane count.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this roundabout.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the roundabout.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Name or intersection reference for the roundabout.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "outerRadiusMeters": {
+          "type": "number",
+          "description": "Outer roundabout carriageway radius in meters (10-48)."
+        },
+        "innerRadiusMeters": {
+          "type": "number",
+          "description": "Inner island radius in meters (3-34, strictly smaller than outerRadiusMeters)."
+        },
+        "lanesCount": {
+          "type": "number",
+          "description": "Number of circulating lanes (1-3)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view and route to the roundabout."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the roundabout was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the roundabout was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "lat",
+        "lng",
+        "outerRadiusMeters",
+        "innerRadiusMeters",
+        "lanesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapBridge": {
+      "title": "MapBridge",
+      "description": "A publicly visible community 3D bridge or viaduct placed over roads or waterways with piers, ramps, deck, and architectural superstructure.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who created this bridge.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the bridge.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Name or reference for the bridge.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "bridgeType": {
+          "type": "string",
+          "enum": ["cable_stayed", "arch", "girder"],
+          "description": "Architectural bridge type (cable-stayed, arch, or girder viaduct)."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Center latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Center longitude in decimal degrees."
+        },
+        "bearingDeg": {
+          "type": "number",
+          "description": "Bridge span azimuth in degrees (0-359)."
+        },
+        "lengthMeters": {
+          "type": "number",
+          "description": "Total bridge span length including ramps in meters (20-240)."
+        },
+        "widthMeters": {
+          "type": "number",
+          "description": "Bridge deck width in meters (8-40)."
+        },
+        "clearanceMeters": {
+          "type": "number",
+          "description": "Bridge deck elevation above ground/water in meters (4-32)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view and route to the bridge."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bridge was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bridge was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "bridgeType",
+        "lat",
+        "lng",
+        "bearingDeg",
+        "lengthMeters",
+        "widthMeters",
+        "clearanceMeters",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MapStreetLight": {
+      "title": "MapStreetLight",
+      "description": "A publicly visible community 3D street light pole that turns on warm illumination pools automatically at night.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who placed this street light.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Public short display name of the driver who added the street light.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Label or street reference for the street light.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lightStyle": {
+          "type": "string",
+          "enum": ["single", "double", "modern_led"],
+          "description": "Street light pole architectural style."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Pole latitude in decimal degrees."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Pole longitude in decimal degrees."
+        },
+        "bearingDeg": {
+          "type": "number",
+          "description": "Arm direction azimuth in degrees (0-359)."
+        },
+        "heightMeters": {
+          "type": "number",
+          "description": "Pole height in meters (5-18)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true so all drivers can view street lighting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the street light was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the street light was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "creatorName",
+        "name",
+        "lightStyle",
+        "lat",
+        "lng",
+        "bearingDeg",
+        "heightMeters",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/savedPlaces/{placeId}": {
+      "schema": {
+        "$ref": "#/entities/SavedPlace"
+      },
+      "description": "Per-user saved destinations synced across sessions for authenticated Google accounts."
+    },
+    "/users/{userId}/customRoads/{roadId}": {
+      "schema": {
+        "$ref": "#/entities/CustomRoad"
+      },
+      "description": "Legacy per-user created streets, highways, ring roads, and alleys."
+    },
+    "/customRoads/{roadId}": {
+      "schema": {
+        "$ref": "#/entities/SharedRoad"
+      },
+      "description": "Shared community streets, highways, ring roads, and alleys visible to all drivers on the map."
+    },
+    "/publicPlaces/{placeId}": {
+      "schema": {
+        "$ref": "#/entities/PublicPlace"
+      },
+      "description": "Shared community places (restaurants, hospitals, dealerships, fast food, pharmacies, plazas, etc.) visible to everyone on the map."
+    },
+    "/mapRegions/{regionId}": {
+      "schema": {
+        "$ref": "#/entities/MapRegion"
+      },
+      "description": "Shared community geographic regions (neighborhoods, cities, states, countries) visible to everyone on the map."
+    },
+    "/mapBuildings/{buildingId}": {
+      "schema": {
+        "$ref": "#/entities/MapBuilding"
+      },
+      "description": "Shared community 3D buildings extruded on the map and visible to everyone."
+    },
+    "/mapWaterways/{waterwayId}": {
+      "schema": {
+        "$ref": "#/entities/MapWaterway"
+      },
+      "description": "Shared community rivers, lakes, and streams visible to everyone on the map."
+    },
+    "/mapCrosswalks/{crosswalkId}": {
+      "schema": {
+        "$ref": "#/entities/MapCrosswalk"
+      },
+      "description": "Shared community pedestrian crosswalks visible to everyone on the map."
+    },
+    "/mapTolls/{tollId}": {
+      "schema": {
+        "$ref": "#/entities/MapToll"
+      },
+      "description": "Shared community 3D toll plazas visible to everyone on the map."
+    },
+    "/mapRoundabouts/{roundaboutId}": {
+      "schema": {
+        "$ref": "#/entities/MapRoundabout"
+      },
+      "description": "Shared community 3D roundabouts visible to everyone on the map."
+    },
+    "/mapBridges/{bridgeId}": {
+      "schema": {
+        "$ref": "#/entities/MapBridge"
+      },
+      "description": "Shared community 3D bridges and viaducts visible to everyone on the map."
+    },
+    "/mapStreetLights/{lightId}": {
+      "schema": {
+        "$ref": "#/entities/MapStreetLight"
+      },
+      "description": "Shared community 3D street lights visible to everyone on the map and glowing at night."
+    }
+  }
+}

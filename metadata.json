@@ -1,0 +1,6 @@
+{
+  "name": "RotaViva GPS",
+  "description": "Aplicativo de navegação GPS em tempo real com busca de locais, rotas inteligentes, trânsito ao vivo e orientação curva a curva.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

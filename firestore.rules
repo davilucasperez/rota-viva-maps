@@ -1,0 +1,963 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidSavedPlace(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'label',
+        'category',
+        'address',
+        'lat',
+        'lng',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'label',
+        'category',
+        'address',
+        'lat',
+        'lng',
+        'placeId',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 160
+      && data.category is string && data.category in ['home', 'work', 'favorite']
+      && data.address is string && data.address.size() >= 1 && data.address.size() <= 320
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && (!('placeId' in data) || (data.placeId is string && data.placeId.size() <= 200))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/savedPlaces/{placeId} {
+      allow get: if isValidId(userId) && isValidId(placeId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId)
+        && isValidId(placeId)
+        && isOwner(userId)
+        && isValidSavedPlace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidId(placeId)
+        && isOwner(userId)
+        && isValidSavedPlace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label',
+          'category',
+          'address',
+          'lat',
+          'lng',
+          'placeId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(placeId) && isOwner(userId);
+    }
+
+    function isValidCustomRoad(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'roadType',
+        'speedLimitKmh',
+        'lengthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'roadType',
+        'speedLimitKmh',
+        'lengthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'oneWay',
+        'isRealistic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.roadType is string && data.roadType in ['rua', 'rodovia', 'rodoanel', 'travessa', 'avenida']
+      && data.speedLimitKmh is number && data.speedLimitKmh >= 10 && data.speedLimitKmh <= 180
+      && data.lengthMeters is number && data.lengthMeters >= 0 && data.lengthMeters <= 5000000
+      && data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90
+      && data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180
+      && data.pointsJson is string && data.pointsJson.size() >= 2 && data.pointsJson.size() <= 32000
+      && (!('oneWay' in data) || data.oneWay is bool)
+      && (!('isRealistic' in data) || data.isRealistic is bool)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/customRoads/{roadId} {
+      allow get: if isValidId(userId) && isValidId(roadId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId)
+        && isValidId(roadId)
+        && isOwner(userId)
+        && isValidCustomRoad(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidId(roadId)
+        && isOwner(userId)
+        && isValidCustomRoad(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'roadType',
+          'speedLimitKmh',
+          'lengthMeters',
+          'centerLat',
+          'centerLng',
+          'pointsJson',
+          'oneWay',
+          'isRealistic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isValidId(roadId) && isOwner(userId);
+    }
+
+    function isValidSharedRoad(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'roadType',
+        'speedLimitKmh',
+        'lengthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'roadType',
+        'speedLimitKmh',
+        'lengthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'oneWay',
+        'isRealistic',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.roadType is string && data.roadType in ['rua', 'rodovia', 'rodoanel', 'travessa', 'avenida']
+      && data.speedLimitKmh is number && data.speedLimitKmh >= 10 && data.speedLimitKmh <= 180
+      && data.lengthMeters is number && data.lengthMeters >= 0 && data.lengthMeters <= 5000000
+      && data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90
+      && data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180
+      && data.pointsJson is string && data.pointsJson.size() >= 2 && data.pointsJson.size() <= 32000
+      && (!('oneWay' in data) || data.oneWay is bool)
+      && (!('isRealistic' in data) || data.isRealistic is bool)
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /customRoads/{roadId} {
+      allow get: if isValidId(roadId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(roadId)
+        && isVerifiedUser()
+        && isValidSharedRoad(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(roadId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidSharedRoad(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'roadType',
+          'speedLimitKmh',
+          'lengthMeters',
+          'centerLat',
+          'centerLng',
+          'pointsJson',
+          'oneWay',
+          'isRealistic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(roadId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidPublicPlace(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'label',
+        'category',
+        'address',
+        'lat',
+        'lng',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'label',
+        'category',
+        'address',
+        'lat',
+        'lng',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 160
+      && data.category is string && data.category in [
+        'restaurant',
+        'hospital',
+        'dealership',
+        'fast_food',
+        'pharmacy',
+        'gas_station',
+        'supermarket',
+        'hotel',
+        'school',
+        'shopping',
+        'parking',
+        'plaza',
+        'other'
+      ]
+      && data.address is string && data.address.size() >= 1 && data.address.size() <= 320
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /publicPlaces/{placeId} {
+      allow get: if isValidId(placeId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(placeId)
+        && isVerifiedUser()
+        && isValidPublicPlace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(placeId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidPublicPlace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'label',
+          'category',
+          'address',
+          'lat',
+          'lng',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(placeId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapRegion(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'regionType',
+        'lat',
+        'lng',
+        'radiusMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'regionType',
+        'lat',
+        'lng',
+        'radiusMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.regionType is string && data.regionType in ['neighborhood', 'city', 'state', 'country']
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.radiusMeters is number && data.radiusMeters >= 50 && data.radiusMeters <= 2500000
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapRegions/{regionId} {
+      allow get: if isValidId(regionId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(regionId)
+        && isVerifiedUser()
+        && isValidMapRegion(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(regionId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapRegion(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'regionType',
+          'lat',
+          'lng',
+          'radiusMeters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(regionId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapBuilding(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'buildingType',
+        'lat',
+        'lng',
+        'widthMeters',
+        'depthMeters',
+        'heightMeters',
+        'rotationDeg',
+        'color',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'buildingType',
+        'lat',
+        'lng',
+        'widthMeters',
+        'depthMeters',
+        'heightMeters',
+        'rotationDeg',
+        'color',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.buildingType is string && data.buildingType in ['house', 'pharmacy', 'industrial', 'hospital', 'gas_station', 'school', 'supermarket', 'church', 'restaurant', 'stadium', 'commercial', 'residential', 'tower', 'mall']
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.widthMeters is number && data.widthMeters >= 8 && data.widthMeters <= 300
+      && data.depthMeters is number && data.depthMeters >= 8 && data.depthMeters <= 300
+      && data.heightMeters is number && data.heightMeters >= 4 && data.heightMeters <= 400
+      && data.rotationDeg is number && data.rotationDeg >= 0 && data.rotationDeg < 360
+      && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9a-fA-F]{6}$')
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapBuildings/{buildingId} {
+      allow get: if isValidId(buildingId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(buildingId)
+        && isVerifiedUser()
+        && isValidMapBuilding(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(buildingId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapBuilding(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'buildingType',
+          'lat',
+          'lng',
+          'widthMeters',
+          'depthMeters',
+          'heightMeters',
+          'rotationDeg',
+          'color',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(buildingId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapWaterway(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'waterType',
+        'widthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'waterType',
+        'widthMeters',
+        'centerLat',
+        'centerLng',
+        'pointsJson',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.waterType is string && data.waterType in ['river', 'lake', 'stream']
+      && data.widthMeters is number && data.widthMeters >= 2 && data.widthMeters <= 5000
+      && data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90
+      && data.centerLng is number && data.centerLng >= -180 && data.centerLng <= 180
+      && data.pointsJson is string && data.pointsJson.size() >= 2 && data.pointsJson.size() <= 32000
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapWaterways/{waterwayId} {
+      allow get: if isValidId(waterwayId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(waterwayId)
+        && isVerifiedUser()
+        && isValidMapWaterway(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(waterwayId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapWaterway(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'waterType',
+          'widthMeters',
+          'centerLat',
+          'centerLng',
+          'pointsJson',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(waterwayId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapCrosswalk(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'widthMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'widthMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.bearingDeg is number && data.bearingDeg >= 0 && data.bearingDeg < 360
+      && data.widthMeters is number && data.widthMeters >= 4 && data.widthMeters <= 40
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapCrosswalks/{crosswalkId} {
+      allow get: if isValidId(crosswalkId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(crosswalkId)
+        && isVerifiedUser()
+        && isValidMapCrosswalk(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(crosswalkId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapCrosswalk(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'lat',
+          'lng',
+          'bearingDeg',
+          'widthMeters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(crosswalkId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapToll(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'widthMeters',
+        'lanesCount',
+        'feeAmount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'widthMeters',
+        'lanesCount',
+        'feeAmount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.bearingDeg is number && data.bearingDeg >= 0 && data.bearingDeg < 360
+      && data.widthMeters is number && data.widthMeters >= 10 && data.widthMeters <= 58
+      && data.lanesCount is number && data.lanesCount >= 1 && data.lanesCount <= 8
+      && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 500
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapTolls/{tollId} {
+      allow get: if isValidId(tollId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(tollId)
+        && isVerifiedUser()
+        && isValidMapToll(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(tollId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapToll(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'lat',
+          'lng',
+          'bearingDeg',
+          'widthMeters',
+          'lanesCount',
+          'feeAmount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(tollId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapRoundabout(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'outerRadiusMeters',
+        'innerRadiusMeters',
+        'lanesCount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lat',
+        'lng',
+        'outerRadiusMeters',
+        'innerRadiusMeters',
+        'lanesCount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.outerRadiusMeters is number && data.outerRadiusMeters >= 10 && data.outerRadiusMeters <= 48
+      && data.innerRadiusMeters is number && data.innerRadiusMeters >= 3 && data.innerRadiusMeters <= 34 && data.innerRadiusMeters < data.outerRadiusMeters
+      && data.lanesCount is number && data.lanesCount >= 1 && data.lanesCount <= 3
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapRoundabouts/{roundaboutId} {
+      allow get: if isValidId(roundaboutId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(roundaboutId)
+        && isVerifiedUser()
+        && isValidMapRoundabout(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(roundaboutId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapRoundabout(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'lat',
+          'lng',
+          'outerRadiusMeters',
+          'innerRadiusMeters',
+          'lanesCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(roundaboutId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapBridge(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'bridgeType',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'lengthMeters',
+        'widthMeters',
+        'clearanceMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'bridgeType',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'lengthMeters',
+        'widthMeters',
+        'clearanceMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.bridgeType in ['cable_stayed', 'arch', 'girder']
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.bearingDeg is number && data.bearingDeg >= 0 && data.bearingDeg < 360
+      && data.lengthMeters is number && data.lengthMeters >= 20 && data.lengthMeters <= 240
+      && data.widthMeters is number && data.widthMeters >= 8 && data.widthMeters <= 40
+      && data.clearanceMeters is number && data.clearanceMeters >= 4 && data.clearanceMeters <= 32
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapBridges/{bridgeId} {
+      allow get: if isValidId(bridgeId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(bridgeId)
+        && isVerifiedUser()
+        && isValidMapBridge(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(bridgeId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapBridge(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'bridgeType',
+          'lat',
+          'lng',
+          'bearingDeg',
+          'lengthMeters',
+          'widthMeters',
+          'clearanceMeters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(bridgeId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidMapStreetLight(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lightStyle',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'heightMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'creatorName',
+        'name',
+        'lightStyle',
+        'lat',
+        'lng',
+        'bearingDeg',
+        'heightMeters',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.lightStyle in ['single', 'double', 'modern_led']
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.bearingDeg is number && data.bearingDeg >= 0 && data.bearingDeg < 360
+      && data.heightMeters is number && data.heightMeters >= 5 && data.heightMeters <= 18
+      && data.isPublic is bool && data.isPublic == true
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /mapStreetLights/{lightId} {
+      allow get: if isValidId(lightId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isValidId(lightId)
+        && isVerifiedUser()
+        && isValidMapStreetLight(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(lightId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidMapStreetLight(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().isPublic == existing().isPublic
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'creatorName',
+          'name',
+          'lightStyle',
+          'lat',
+          'lng',
+          'bearingDeg',
+          'heightMeters',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(lightId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
